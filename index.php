@@ -12,7 +12,7 @@
 					<a class="btn btn-secondary" href="<?php echo rtrim(e(BASE_URL), '/'); ?>/login.php">Login</a>
 				</p>
 			<?php } else { ?>
-				<?php $dash = current_user()['role']==='farmer'?'farmer/dashboard.php':'customer/dashboard.php'; ?>
+				<?php $dash = current_user()['role']==='farmer'?'farmer/dashboard.php':'consumer/dashboard.php'; ?>
 				<p><a class="btn" href="<?php echo rtrim(e(BASE_URL), '/'); ?>/<?php echo e($dash); ?>">Go to Dashboard</a></p>
 			<?php } ?>
 		</div>

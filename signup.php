@@ -12,7 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 	$password = (string)($_POST['password'] ?? '');
 	$address = trim($_POST['address'] ?? '');
 	$phone = trim($_POST['phone'] ?? '');
-	$role = $_POST['role'] === 'farmer' ? 'farmer' : 'customer';
+	$role = $_POST['role'] === 'farmer' ? 'farmer' : 'consumer';
 	
 	// Validation
 	$errors = [];
@@ -42,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 include __DIR__ . '/partials/header.php';
 ?>
 <!-- Auth Module Background -->
-<div class="customer-module-bg module-bg-loading"></div>
+<div class="consumer-module-bg module-bg-loading"></div>
 
 <div class="login-page">
 	<div class="login-container" style="background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 4px 6px var(--shadow);">
@@ -52,7 +52,7 @@ include __DIR__ . '/partials/header.php';
 				<h1>AgriLink</h1>
 			</div>
 			<h2>Create Your Account</h2>
-			<p>Join AgriLink to connect farmers and customers</p>
+			<p>Join AgriLink to connect farmers and consumers</p>
 		</div>
 		
 		<?php if (has_flash()): ?>
@@ -93,7 +93,7 @@ include __DIR__ . '/partials/header.php';
 			<div class="login-form-group">
 				<label for="role">I am a</label>
 				<select name="role" id="role">
-					<option value="customer">Customer</option>
+					<option value="consumer">Consumer</option>
 					<option value="farmer">Farmer</option>
 				</select>
 			</div>

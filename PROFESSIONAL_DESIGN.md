@@ -40,7 +40,7 @@ The login and signup pages have been completely redesigned with a professional, 
 
 ### **Signup Page**
 - **Header**: "Create Your Account" with farmer emoji icon
-- **Subtitle**: "Join AgriLink to connect farmers and customers"
+- **Subtitle**: "Join AgriLink to connect farmers and consumers"
 - **Form Groups**: Organized sections with icons
 - **Benefits**: Quick Setup, Secure, Free
 

@@ -2,11 +2,11 @@
 require_once __DIR__ . '/../config/auth.php';
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../config/helpers.php';
-require_role('customer');
+require_role('consumer');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf($_POST['csrf_token'] ?? '')) {
 	set_flash('danger', 'Invalid request.');
-	redirect('browse.php');
+	redirect('/consumer/browse.php');
 }
 
 $pdo = get_pdo();
@@ -19,12 +19,12 @@ $stmt->execute([$productId]);
 $product = $stmt->fetch();
 if (!$product) {
 	set_flash('danger', 'Product not found.');
-	redirect('browse.php');
+	redirect('/consumer/browse.php');
 }
 
 if ($quantity > (int)$product['quantity']) {
 	set_flash('warning', 'Requested quantity exceeds stock.');
-	redirect('browse.php');
+	redirect('/consumer/browse.php');
 }
 
 $total = $quantity * (float)$product['price'];
@@ -32,7 +32,7 @@ $total = $quantity * (float)$product['price'];
 $pdo->beginTransaction();
 try {
 	// create order
-	$stmt = $pdo->prepare('INSERT INTO orders (customer_id, product_id, farmer_id, quantity, total_price) VALUES (?, ?, ?, ?, ?)');
+	$stmt = $pdo->prepare('INSERT INTO orders (consumer_id, product_id, farmer_id, quantity, total_price) VALUES (?, ?, ?, ?, ?)');
 	$stmt->execute([current_user()['id'], $product['id'], $product['farmer_id'], $quantity, $total]);
 	$orderId = (int)$pdo->lastInsertId();
 	// reduce stock
@@ -47,6 +47,6 @@ try {
 	set_flash('danger', 'Failed to place order.');
 }
 
-redirect('customer/orders.php');
+redirect('/consumer/orders.php');
 
 

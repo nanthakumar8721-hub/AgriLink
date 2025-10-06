@@ -109,6 +109,115 @@ document.addEventListener('DOMContentLoaded', function() {
 	
 	// Initialize form validation
 	initializeFormValidation();
+
+	// Order details modal functionality
+	const orderModal = document.getElementById('orderModal');
+	const closeModalBtn = document.getElementById('closeModalBtn');
+	const orderDetails = document.getElementById('orderDetails');
+
+	console.log('=== ORDER MODAL DEBUG ===');
+	console.log('Modal elements found:', {
+		orderModal: !!orderModal,
+		closeModalBtn: !!closeModalBtn,
+		orderDetails: !!orderDetails
+	});
+
+	if (orderModal) {
+		console.log('Modal current display:', window.getComputedStyle(orderModal).display);
+	}
+
+	// Handle order row clicks
+	document.querySelectorAll('.order-row').forEach(row => {
+		row.addEventListener('click', function() {
+			const orderId = this.getAttribute('data-order-id');
+			console.log('Order row clicked, orderId:', orderId);
+			showOrderDetails(orderId);
+		});
+	});
+
+	// Fallback: if no order rows found, show message
+	if (document.querySelectorAll('.order-row').length === 0) {
+		console.log('No order rows found on this page');
+	}
+});
+
+// Test function for debugging modal
+function testModal() {
+	console.log('Test modal button clicked');
+	const orderModal = document.getElementById('orderModal');
+	const orderDetails = document.getElementById('orderDetails');
+
+	if (orderModal && orderDetails) {
+		orderDetails.innerHTML = '<div style="text-align: center; padding: 2rem;"><h3>Test Modal</h3><p>This is a test to see if the modal works.</p><p>Modal elements found and working!</p></div>';
+		orderModal.style.display = 'block';
+		console.log('Test modal shown successfully');
+	} else {
+		alert('Modal elements not found!');
+		console.error('Modal elements not found:', { orderModal, orderDetails });
+	}
+}
+
+	// Close modal
+	if (closeModalBtn) {
+		closeModalBtn.addEventListener('click', function() {
+			orderModal.style.display = 'none';
+		});
+	}
+
+	// Close modal when clicking outside
+	if (orderModal) {
+		orderModal.addEventListener('click', function(e) {
+			if (e.target === orderModal) {
+				orderModal.style.display = 'none';
+			}
+		});
+	}
+
+	function showOrderDetails(orderId) {
+		// Find order data (this would normally come from a server request)
+		// For now, we'll use the data from the PHP array passed to JavaScript
+		console.log('window.orderData:', window.orderData);
+		const orderData = window.orderData ? window.orderData[orderId] : null;
+
+		if (!orderData) {
+			console.error('Order data not found for ID:', orderId);
+			alert('Order data not found for ID: ' + orderId);
+			return;
+		}
+
+		console.log('Order data found:', orderData);
+
+		// Populate modal with order details
+		orderDetails.innerHTML = `
+			<div style="display: flex; gap: 2rem; height: 100%;">
+				<div style="flex: 1;">
+					<h5 style="color: var(--accent); margin-bottom: 1rem;">📦 Product Information</h5>
+					<div style="background: rgba(34, 197, 94, 0.05); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+						<h6 style="color: var(--text); margin: 0 0 0.5rem 0;">${orderData.product_name}</h6>
+						<p style="margin: 0.25rem 0; color: var(--text);"><strong>Price per unit:</strong> ₹${orderData.price}</p>
+						<p style="margin: 0.25rem 0; color: var(--text);"><strong>Ordered Quantity:</strong> ${orderData.quantity}</p>
+						<p style="margin: 0.25rem 0; color: var(--text);"><strong>Total Price:</strong> ₹${orderData.total_price}</p>
+						<p style="margin: 0.25rem 0; color: var(--text);"><strong>Harvest Date:</strong> ${orderData.harvest_date}</p>
+						<p style="margin: 0.25rem 0; color: var(--text);"><strong>Status:</strong> <span class="status-${orderData.status.toLowerCase()}">${orderData.status}</span></p>
+						<p style="margin: 0.25rem 0; color: var(--text);"><strong>Order Date:</strong> ${orderData.created_at}</p>
+					</div>
+				</div>
+				<div style="flex: 1;">
+					<h5 style="color: var(--accent); margin-bottom: 1rem;">👨‍🌾 Farmer Information</h5>
+					<div style="background: rgba(34, 197, 94, 0.05); padding: 1rem; border-radius: 8px;">
+						<h6 style="color: var(--text); margin: 0 0 0.5rem 0;">${orderData.farmer_name}</h6>
+						<p style="margin: 0.25rem 0; color: var(--text);"><strong>Email:</strong> ${orderData.farmer_email}</p>
+						${orderData.farmer_phone ? `<p style="margin: 0.25rem 0; color: var(--text);"><strong>Phone:</strong> ${orderData.farmer_phone}</p>` : ''}
+						${orderData.farmer_address ? `<p style="margin: 0.25rem 0; color: var(--text);"><strong>Address:</strong> ${orderData.farmer_address}</p>` : ''}
+					</div>
+				</div>
+			</div>
+		`;
+
+		// Show modal
+		console.log('Showing modal for order:', orderId);
+		orderModal.style.display = 'block';
+	}
 });
 
 // Form validation functions
@@ -259,6 +368,8 @@ document.addEventListener('DOMContentLoaded', function() {
 			}
 		});
 	}
+
+
 });
 
 

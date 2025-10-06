@@ -21,7 +21,7 @@ require_once __DIR__ . '/../config/auth.php';
 		</div>
 		
 		<div class="nav-menu" id="navMenu">
-			<?php $user = current_user(); if ($user && $user['role'] === 'farmer') { include __DIR__ . '/nav_farmer.php'; } elseif ($user && $user['role'] === 'customer') { include __DIR__ . '/nav_customer.php'; } else { ?>
+			<?php $user = current_user(); if ($user && $user['role'] === 'farmer') { include __DIR__ . '/nav_farmer.php'; } elseif ($user && $user['role'] === 'consumer') { include __DIR__ . '/nav_consumer.php'; } else { ?>
 				<a href="<?php echo e(BASE_URL); ?>/login.php">Login</a>
 				<a href="<?php echo e(BASE_URL); ?>/signup.php">Signup</a>
 			<?php } ?>

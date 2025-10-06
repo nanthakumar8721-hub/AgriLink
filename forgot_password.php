@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 include __DIR__ . '/partials/header.php';
 ?>
 <!-- Auth Module Background -->
-<div class="customer-module-bg module-bg-loading"></div>
+<div class="consumer-module-bg module-bg-loading"></div>
 
 <div class="login-page">
 	<div class="login-container" style="background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 4px 6px var(--shadow);">

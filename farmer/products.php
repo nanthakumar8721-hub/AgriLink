@@ -16,6 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		$price = (float)($_POST['price'] ?? 0);
 		$quantity = (int)($_POST['quantity'] ?? 0);
 		$harvest_date = $_POST['harvest_date'] ?? '';
+		$category_id = (int)($_POST['category_id'] ?? 0);
 		$image_path = null;
 		// File upload
 		if (!empty($_FILES['image']['name'])) {
@@ -50,34 +51,128 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$image_path = $filename;
 		}
 		if ($action === 'create') {
-			$stmt = $pdo->prepare('INSERT INTO products (farmer_id, name, price, quantity, harvest_date, image_path) VALUES (?, ?, ?, ?, ?, ?)');
-			$stmt->execute([current_user()['id'], $name, $price, $quantity, $harvest_date, $image_path]);
-			set_flash('success', 'Product added.');
-		} else {
-			$id = (int)($_POST['id'] ?? 0);
-			if ($image_path) {
-				$stmt = $pdo->prepare('UPDATE products SET name=?, price=?, quantity=?, harvest_date=?, image_path=? WHERE id=? AND farmer_id=?');
-				$stmt->execute([$name, $price, $quantity, $harvest_date, $image_path, $id, current_user()['id']]);
-			} else {
-				$stmt = $pdo->prepare('UPDATE products SET name=?, price=?, quantity=?, harvest_date=? WHERE id=? AND farmer_id=?');
-				$stmt->execute([$name, $price, $quantity, $harvest_date, $id, current_user()['id']]);
+			// Validate user exists and is a farmer
+			$user = current_user();
+			if (!$user || $user['role'] !== 'farmer') {
+				set_flash('danger', 'Invalid user session. Please login again.');
+				redirect('login.php');
 			}
-			set_flash('success', 'Product updated.');
+			
+			// Verify user exists in database
+			$stmt = $pdo->prepare('SELECT id, role FROM users WHERE id = ? AND role = ?');
+			$stmt->execute([$user['id'], 'farmer']);
+			$db_user = $stmt->fetch();
+			
+			if (!$db_user) {
+				set_flash('danger', 'User account not found. Please login again.');
+				logout_user();
+				redirect('login.php');
+			}
+			
+			try {
+				$stmt = $pdo->prepare('INSERT INTO products (farmer_id, name, category_id, price, quantity, harvest_date, image_path) VALUES (?, ?, ?, ?, ?, ?, ?)');
+				$stmt->execute([$user['id'], $name, $category_id, $price, $quantity, $harvest_date, $image_path]);
+				set_flash('success', 'Product added successfully.');
+			} catch (PDOException $e) {
+				// Log the error for debugging
+				error_log('Product creation failed: ' . $e->getMessage());
+				set_flash('danger', 'Failed to add product. Please try again.');
+			}
+		} else {
+			// Validate user for update operation
+			$user = current_user();
+			if (!$user || $user['role'] !== 'farmer') {
+				set_flash('danger', 'Invalid user session. Please login again.');
+				redirect('login.php');
+			}
+			
+			// Verify user exists in database
+			$stmt = $pdo->prepare('SELECT id, role FROM users WHERE id = ? AND role = ?');
+			$stmt->execute([$user['id'], 'farmer']);
+			$db_user = $stmt->fetch();
+			
+			if (!$db_user) {
+				set_flash('danger', 'User account not found. Please login again.');
+				logout_user();
+				redirect('login.php');
+			}
+			
+			$id = (int)($_POST['id'] ?? 0);
+			try {
+				if ($image_path) {
+					$stmt = $pdo->prepare('UPDATE products SET name=?, category_id=?, price=?, quantity=?, harvest_date=?, image_path=? WHERE id=? AND farmer_id=?');
+					$stmt->execute([$name, $category_id, $price, $quantity, $harvest_date, $image_path, $id, $user['id']]);
+				} else {
+					$stmt = $pdo->prepare('UPDATE products SET name=?, category_id=?, price=?, quantity=?, harvest_date=? WHERE id=? AND farmer_id=?');
+					$stmt->execute([$name, $category_id, $price, $quantity, $harvest_date, $id, $user['id']]);
+				}
+				set_flash('success', 'Product updated successfully.');
+			} catch (PDOException $e) {
+				// Log the error for debugging
+				error_log('Product update failed: ' . $e->getMessage());
+				set_flash('danger', 'Failed to update product. Please try again.');
+			}
 		}
 		redirect('farmer/products.php');
 	}
 	if ($action === 'delete') {
+		// Validate user for delete operation
+		$user = current_user();
+		if (!$user || $user['role'] !== 'farmer') {
+			set_flash('danger', 'Invalid user session. Please login again.');
+			redirect('login.php');
+		}
+		
+		// Verify user exists in database
+		$stmt = $pdo->prepare('SELECT id, role FROM users WHERE id = ? AND role = ?');
+		$stmt->execute([$user['id'], 'farmer']);
+		$db_user = $stmt->fetch();
+		
+		if (!$db_user) {
+			set_flash('danger', 'User account not found. Please login again.');
+			logout_user();
+			redirect('login.php');
+		}
+		
 		$id = (int)($_POST['id'] ?? 0);
-		$stmt = $pdo->prepare('DELETE FROM products WHERE id=? AND farmer_id=?');
-		$stmt->execute([$id, current_user()['id']]);
-		set_flash('success', 'Product deleted.');
+		try {
+			$stmt = $pdo->prepare('DELETE FROM products WHERE id=? AND farmer_id=?');
+			$stmt->execute([$id, $user['id']]);
+			set_flash('success', 'Product deleted successfully.');
+		} catch (PDOException $e) {
+			// Log the error for debugging
+			error_log('Product deletion failed: ' . $e->getMessage());
+			set_flash('danger', 'Failed to delete product. Please try again.');
+		}
 		redirect('farmer/products.php');
 	}
 }
 
-// Fetch products for current farmer
-$stmt = $pdo->prepare('SELECT * FROM products WHERE farmer_id = ? ORDER BY created_at DESC');
-$stmt->execute([current_user()['id']]);
+// Validate user session before fetching products
+$user = current_user();
+if (!$user || $user['role'] !== 'farmer') {
+	set_flash('danger', 'Invalid user session. Please login again.');
+	redirect('login.php');
+}
+
+// Verify user exists in database
+$stmt = $pdo->prepare('SELECT id, role FROM users WHERE id = ? AND role = ?');
+$stmt->execute([$user['id'], 'farmer']);
+$db_user = $stmt->fetch();
+
+if (!$db_user) {
+	set_flash('danger', 'User account not found. Please login again.');
+	logout_user();
+	redirect('login.php');
+}
+
+// Fetch categories for dropdown
+$stmt = $pdo->query('SELECT * FROM categories ORDER BY name');
+$categories = $stmt->fetchAll();
+
+// Fetch products for current farmer with category information
+$stmt = $pdo->prepare('SELECT p.*, c.name as category_name, c.icon as category_icon FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.farmer_id = ? ORDER BY p.created_at DESC');
+$stmt->execute([$user['id']]);
 $products = $stmt->fetchAll();
 
 include __DIR__ . '/../partials/header.php';
@@ -103,6 +198,13 @@ include __DIR__ . '/../partials/header.php';
 						<input type="hidden" name="action" value="create">
 						<label for="name">Product Name</label>
 						<input type="text" name="name" id="name" required placeholder="Enter product name">
+						<label for="category_id">Category</label>
+						<select name="category_id" id="category_id" required>
+							<option value="">Select a category</option>
+							<?php foreach ($categories as $cat) { ?>
+								<option value="<?php echo e($cat['id']); ?>"><?php echo e($cat['icon']); ?> <?php echo e($cat['name']); ?></option>
+							<?php } ?>
+						</select>
 						<label for="price">Price (₹)</label>
 						<input type="number" name="price" id="price" step="0.01" min="0" required placeholder="0.00">
 						<label for="quantity">Quantity</label>
@@ -132,11 +234,14 @@ include __DIR__ . '/../partials/header.php';
 									</div>
 									<div style="padding: 1.5rem; flex-grow: 1; display: flex; flex-direction: column;">
 										<h4><?php echo e($p['name']); ?></h4>
-										<p>💰 Price: ₹<?php echo e(number_format($p['price'],2)); ?></p>
+										<?php if ($p['category_name']) { ?>
+											<p><?php echo e($p['category_icon']); ?> <?php echo e($p['category_name']); ?></p>
+										<?php } ?>
+										<p>💰 Price: ₹<?php echo e(number_format($p['price'],2)); ?> (per kg)</p>
 										<p>📦 Quantity: <?php echo e($p['quantity']); ?> units</p>
 										<p>📅 Harvest: <?php echo e($p['harvest_date']); ?></p>
 										<div style="margin-top: auto; text-align: center; padding-top: 1rem;">
-											<span style="color: var(--accent); font-size: 0.9rem;">👆 Click to view orders</span>
+											<span style="color: var(--accent); font-size: 0.9rem;">👆 Click to view orders & manage</span>
 										</div>
 									</div>
 								</a>

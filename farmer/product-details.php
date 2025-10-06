@@ -24,10 +24,10 @@ if (!$product) {
 
 // Get all orders for this product
 $stmt = $pdo->prepare('
-	SELECT o.*, u.name as customer_name, u.email as customer_email, u.address as customer_address, u.phone as customer_phone 
-	FROM orders o 
-	JOIN users u ON o.customer_id = u.id 
-	WHERE o.product_id = ? 
+	SELECT o.*, u.name as consumer_name, u.email as consumer_email, u.address as consumer_address, u.phone as consumer_phone
+	FROM orders o
+	JOIN users u ON o.consumer_id = u.id
+	WHERE o.product_id = ?
 	ORDER BY o.created_at DESC
 ');
 $stmt->execute([$id]);
@@ -60,8 +60,16 @@ include __DIR__ . '/../partials/header.php';
 						<div class="farmer-info">
 							<p>👨‍🌾 By <strong><?php echo e($product['farmer_name']); ?></strong></p>
 							<p class="harvest-date">📅 Harvest Date: <?php echo e($product['harvest_date']); ?></p>
-							<p class="product-price">💰 ₹<?php echo e(number_format($product['price'], 2)); ?></p>
+							<p class="product-price">💰 ₹<?php echo e(number_format($product['price'], 2)); ?> (per kg)</p>
 							<p class="stock-info">📦 Available Stock: <?php echo e((int)$product['quantity']); ?> kg</p>
+						</div>
+						<div class="product-actions" style="margin-top: 2rem; text-align: center;">
+							<form method="post" action="products.php" onsubmit="return confirm('Are you sure you want to delete this product? This will also delete all related orders.');">
+								<?php echo csrf_input(); ?>
+								<input type="hidden" name="action" value="delete">
+								<input type="hidden" name="id" value="<?php echo e($product['id']); ?>">
+								<button class="btn btn-danger" type="submit">🗑️ Delete Product</button>
+							</form>
 						</div>
 					</div>
 				</div>
@@ -74,7 +82,7 @@ include __DIR__ . '/../partials/header.php';
 		<div class="col-12">
 			<div class="card orders-section">
 				<h3>📋 Product Orders</h3>
-				<p>View all orders for this product and customer details.</p>
+				<p>View all orders for this product and consumer details.</p>
 				
 				<?php if (count($orders) > 0) { ?>
 					<div class="orders-grid">
@@ -86,12 +94,12 @@ include __DIR__ . '/../partials/header.php';
 								</div>
 								
 								<div class="order-details">
-									<div class="customer-info">
-										<h5>👤 Customer Information</h5>
-										<p><strong>Name:</strong> <?php echo e($order['customer_name']); ?></p>
-										<p><strong>Email:</strong> <?php echo e($order['customer_email']); ?></p>
-										<p><strong>Address:</strong> <?php echo e($order['customer_address']); ?></p>
-										<p><strong>Phone:</strong> <?php echo e($order['customer_phone']); ?></p>
+									<div class="consumer-info">
+										<h5>👤 Consumer Information</h5>
+										<p><strong>Name:</strong> <?php echo e($order['consumer_name']); ?></p>
+										<p><strong>Email:</strong> <?php echo e($order['consumer_email']); ?></p>
+										<p><strong>Address:</strong> <?php echo e($order['consumer_address']); ?></p>
+										<p><strong>Phone:</strong> <?php echo e($order['consumer_phone']); ?></p>
 									</div>
 									
 									<div class="order-info">

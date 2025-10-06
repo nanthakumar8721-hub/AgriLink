@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
     name VARCHAR(120) NOT NULL,
     email VARCHAR(190) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
-    role ENUM('farmer','customer') NOT NULL,
+    role ENUM('farmer','consumer') NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX (role)
 );
@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS products (
 -- Orders table
 CREATE TABLE IF NOT EXISTS orders (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    customer_id INT UNSIGNED NOT NULL,
+    consumer_id INT UNSIGNED NOT NULL,
     product_id INT UNSIGNED NOT NULL,
     farmer_id INT UNSIGNED NOT NULL,
     quantity INT UNSIGNED NOT NULL,
@@ -53,10 +53,10 @@ CREATE TABLE IF NOT EXISTS orders (
     status ENUM('pending','confirmed','shipped','delivered','cancelled') NOT NULL DEFAULT 'pending',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_orders_customer FOREIGN KEY (customer_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_orders_consumer FOREIGN KEY (consumer_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_orders_farmer FOREIGN KEY (farmer_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_orders_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
-    INDEX (customer_id),
+    INDEX (consumer_id),
     INDEX (farmer_id),
     INDEX (status)
 );
@@ -87,29 +87,6 @@ CREATE TABLE IF NOT EXISTS password_resets (
     INDEX idx_token (token)
 );
 
--- Insert Data
--- Helpful seed roles (optional: create sample users)
--- INSERT INTO users (name, email, password_hash, role) VALUES
--- ('Demo Farmer', 'farmer@example.com', PASSWORD('password'), 'farmer'),
--- ('Demo Customer', 'customer@example.com', PASSWORD('password'), 'customer');
-
--- Disable safe update mode for the following update
-SET SQL_SAFE_UPDATES = 0;
-
--- Update existing notifications to extract order IDs from messages where possible
-UPDATE notifications
-SET order_id = (
-    SELECT o.id
-    FROM orders o
-    WHERE o.id = CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(message, '#', -1), ' ', 1) AS UNSIGNED)
-    LIMIT 1
-)
-WHERE message LIKE '%order #%' AND order_id IS NULL;
-
--- Re-enable safe update mode
-SET SQL_SAFE_UPDATES = 1;
-
--- Constraints & Triggers
 -- Additional indexes for password reset
 CREATE INDEX idx_reset_token ON users(reset_token);
 CREATE INDEX idx_reset_expires ON users(reset_expires);
@@ -118,7 +95,34 @@ CREATE INDEX idx_reset_expires ON users(reset_expires);
 ALTER TABLE notifications ADD CONSTRAINT fk_notifications_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE;
 ALTER TABLE notifications ADD INDEX (order_id);
 
--- Show final status
-SELECT 'Migration completed successfully!' as status;
-SELECT COUNT(*) as total_notifications FROM notifications;
-SELECT COUNT(*) as notifications_with_orders FROM notifications WHERE order_id IS NOT NULL;
+-- Categories table for product categorization
+CREATE TABLE IF NOT EXISTS categories (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE,
+    description TEXT DEFAULT NULL,
+    icon VARCHAR(50) DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX (name)
+);
+
+-- Insert predefined agricultural categories
+INSERT INTO categories (name, description, icon) VALUES
+('Vegetables', 'Fresh vegetables and leafy greens', '🥬'),
+('Fruits', 'Fresh fruits and seasonal produce', '🍎'),
+('Grains', 'Rice, wheat, and other cereal grains', '🌾'),
+('Pulses', 'Lentils, beans, and legumes', '🫘'),
+('Dairy Products', 'Milk, cheese, and dairy items', '🥛'),
+('Spices & Herbs', 'Fresh and dried spices, herbs', '🌿'),
+('Nuts & Seeds', 'Almonds, cashews, and various seeds', '🥜'),
+('Organic Products', 'Certified organic produce', '🌱'),
+('Processed Foods', 'Pickles, jams, and processed items', '🥫'),
+('Other', 'Miscellaneous agricultural products', '📦');
+
+-- Add category_id column to products table
+ALTER TABLE products ADD COLUMN category_id INT UNSIGNED DEFAULT NULL AFTER name;
+
+-- Add foreign key constraint for category
+ALTER TABLE products ADD CONSTRAINT fk_products_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL;
+
+-- Add index for category filtering
+ALTER TABLE products ADD INDEX (category_id);

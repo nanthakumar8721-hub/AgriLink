@@ -90,8 +90,8 @@ function redirect_to_dashboard(): never {
 	if ($user && $user['role'] === 'farmer') {
 		redirect('farmer/dashboard.php');
 	}
-	if ($user && $user['role'] === 'customer') {
-		redirect('customer/dashboard.php');
+	if ($user && $user['role'] === 'consumer') {
+		redirect('/consumer/dashboard.php');
 	}
 	redirect('index.php');
 }
