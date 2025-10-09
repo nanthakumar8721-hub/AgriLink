@@ -22,6 +22,10 @@ function require_login(): void {
 function require_role(string $role): void {
 	require_login();
 	$user = current_user();
+	// Allow farmers to access consumer features (buying)
+	if ($role === 'consumer' && $user['role'] === 'farmer') {
+		return; // Allow access
+	}
 	if (!$user || $user['role'] !== $role) {
 		set_flash('danger', 'Unauthorized access.');
 		redirect('index.php');

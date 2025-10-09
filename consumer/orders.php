@@ -6,7 +6,7 @@ require_role('consumer');
 
 $pdo = get_pdo();
 
-$stmt = $pdo->prepare('SELECT o.*, p.name as product_name, p.price, p.quantity as available_quantity, p.harvest_date, p.image_path, u.name as farmer_name, u.email as farmer_email, u.phone as farmer_phone, u.address as farmer_address FROM orders o JOIN products p ON o.product_id=p.id JOIN users u ON o.farmer_id=u.id WHERE o.consumer_id=? ORDER BY o.created_at DESC');
+$stmt = $pdo->prepare('SELECT o.*, p.name as product_name, p.price, p.quantity as available_quantity, p.quantity_unit, p.harvest_date, p.image_path, u.name as farmer_name, u.email as farmer_email, u.phone as farmer_phone, u.address as farmer_address FROM orders o JOIN products p ON o.product_id=p.id JOIN users u ON o.farmer_id=u.id WHERE o.consumer_id=? ORDER BY o.created_at DESC');
 $stmt->execute([current_user()['id']]);
 $orders = $stmt->fetchAll();
 
@@ -116,14 +116,14 @@ include __DIR__ . '/../partials/header.php';
 }
 
 .stat-card {
-	background: rgba(17, 24, 39, 0.9);
+	background: var(--card-bg);
 	backdrop-filter: blur(20px);
 	border: 1px solid rgba(34, 197, 94, 0.2);
 	border-radius: 16px;
 	padding: 1.75rem;
 	text-align: center;
 	transition: all 0.3s ease;
-	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+	box-shadow: 0 6px 20px var(--shadow);
 	min-height: 120px;
 	display: flex;
 	flex-direction: column;
@@ -178,12 +178,12 @@ include __DIR__ . '/../partials/header.php';
 }
 
 .orders-table-card {
-	background: rgba(17, 24, 39, 0.9);
+	background: var(--card-bg);
 	backdrop-filter: blur(20px);
 	border: 1px solid rgba(34, 197, 94, 0.15);
 	border-radius: 16px;
 	padding: 2rem;
-	box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+	box-shadow: 0 12px 40px var(--shadow);
 	transition: all 0.3s ease;
 	position: relative;
 	overflow: hidden;
@@ -201,7 +201,7 @@ include __DIR__ . '/../partials/header.php';
 
 .orders-table-card:hover {
 	border-color: rgba(34, 197, 94, 0.25);
-	box-shadow: 0 16px 50px rgba(0, 0, 0, 0.2);
+	box-shadow: 0 16px 50px var(--shadow);
 }
 
 .table-header {
@@ -470,7 +470,7 @@ $totalSpent = array_sum(array_column($orders, 'total_price'));
 								<div class="click-indicator">Click to view details</div>
 							</td>
 							<td>
-								<span style="font-weight: 600; color: var(--accent);"><?php echo e($o['quantity']); ?> kg</span>
+								<span style="font-weight: 600; color: var(--accent);"><?php echo e($o['quantity']); ?> <?php echo e($o['quantity_unit'] ?? 'kg'); ?></span>
 							</td>
 							<td>
 								<span style="font-weight: 700; font-size: 1.1rem;">₹<?php echo e(number_format($o['total_price'],2)); ?></span>
@@ -501,7 +501,7 @@ $totalSpent = array_sum(array_column($orders, 'total_price'));
 										</div>
 										<div class="detail-item">
 											<span class="detail-label">Price:</span>
-											<span class="detail-value price-highlight">₹<?php echo e(number_format($o['price'], 2)); ?> (per kg)</span>
+											<span class="detail-value price-highlight">₹<?php echo e(number_format($o['price'], 2)); ?> (per <?php echo e($o['quantity_unit'] ?? 'kg'); ?>)</span>
 										</div>
 										<div class="detail-item">
 											<span class="detail-label">Harvest Date:</span>
@@ -509,7 +509,7 @@ $totalSpent = array_sum(array_column($orders, 'total_price'));
 										</div>
 										<div class="detail-item">
 											<span class="detail-label">Available Quantity:</span>
-											<span class="detail-value"><?php echo e($o['available_quantity']); ?> kg</span>
+											<span class="detail-value"><?php echo e($o['available_quantity']); ?> <?php echo e($o['quantity_unit'] ?? 'kg'); ?></span>
 										</div>
 									</div>
 								</div>
@@ -586,6 +586,7 @@ window.orderData = {
 			product_name: '<?php echo addslashes($o['product_name']); ?>',
 			price: '<?php echo e($o['price']); ?>',
 			quantity: '<?php echo e($o['quantity']); ?>',
+			quantity_unit: '<?php echo e($o['quantity_unit'] ?? 'kg'); ?>',
 			total_price: '<?php echo e(number_format($o['total_price'], 2)); ?>',
 			harvest_date: '<?php echo e($o['harvest_date']); ?>',
 			status: '<?php echo e($o['status']); ?>',

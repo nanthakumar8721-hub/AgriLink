@@ -25,7 +25,7 @@ include __DIR__ . '/../partials/header.php';
 			<div class="card">
 				<h3>🛒 Consumer Dashboard</h3>
 				<p>Discover fresh products from local farmers.</p>
-				
+
 				<!-- Quick Category Filter -->
 				<?php if (count($featured_categories) > 0) { ?>
 					<div style="margin: 2rem 0;">
@@ -46,52 +46,49 @@ include __DIR__ . '/../partials/header.php';
 						</div>
 					</div>
 				<?php } ?>
-				
+
 				<?php if (count($all_products) > 0) { ?>
 					<h4 style="text-align: center; color: var(--accent); margin: 2rem 0 1rem 0; font-size: 1.5rem;">🌟 Featured Products</h4>
-					
-					<!-- Product Carousel Container -->
-					<div class="product-carousel-container">
-						<!-- Left Arrow -->
-						<button class="carousel-arrow carousel-left" onclick="slideProducts('left')" <?php echo (count($all_products) <= 3) ? 'disabled' : ''; ?>>
-							&lt;
-						</button>
-						
-						<!-- Products Container -->
-						<div class="products-carousel">
-							<div class="products-track" id="productsTrack">
-								<?php foreach ($all_products as $p) { ?>
-									<div class="product-card">
-										<a href="<?php echo rtrim(e(BASE_URL), '/'); ?>/consumer/product.php?id=<?php echo e($p['id']); ?>" style="text-decoration: none; color: inherit;">
-											<?php if ($p['image_path']) { ?>
-												<img src="<?php echo e(UPLOAD_URL . '/' . $p['image_path']); ?>" alt="<?php echo e($p['name']); ?>">
-											<?php } else { ?>
-												<div style="width: 100%; height: 200px; background: rgba(241, 245, 249, 0.1); display: flex; align-items: center; justify-content: center; border-radius: 8px 8px 0 0; border: 1px solid rgba(34, 197, 94, 0.1);">
-													<span style="color: var(--muted);">📷 No Image</span>
-												</div>
-											<?php } ?>
-											<div style="padding: 1.5rem; flex-grow: 1; display: flex; flex-direction: column;">
-												<h4 style="margin: 0 0 0.5rem 0; font-size: 1.2rem;"><?php echo e($p['name']); ?></h4>
-												<?php if ($p['category_name']) { ?>
-													<p style="margin: 0.25rem 0; font-size: 0.85rem; color: var(--accent); font-weight: 500;"><?php echo e($p['category_icon']); ?> <?php echo e($p['category_name']); ?></p>
-												<?php } ?>
-												<p style="margin: 0.25rem 0; font-size: 0.9rem; color: var(--muted);">👨‍🌾 By <?php echo e($p['farmer_name']); ?></p>
-												<p style="margin: 0.25rem 0; font-size: 0.9rem; color: var(--muted);">📅 Harvest: <?php echo e($p['harvest_date']); ?></p>
-												<p class="price" style="margin: 0.5rem 0; font-size: 1.3rem; font-weight: 600;">💰 ₹<?php echo e(number_format($p['price'],2)); ?> (per kg)</p>
-												<p style="margin: 0.25rem 0; font-size: 0.9rem; color: var(--muted);">📦 Stock: <?php echo e($p['quantity']); ?> units</p>
+
+					<!-- Horizontal Scrollable Products Container -->
+					<div class="products-scroll-container">
+						<div class="products-scroll-wrapper">
+							<?php foreach ($all_products as $p) { ?>
+								<div class="product-card-scroll">
+									<a href="<?php echo rtrim(e(BASE_URL), '/'); ?>/consumer/product.php?id=<?php echo e($p['id']); ?>" style="text-decoration: none; color: inherit;">
+										<?php if ($p['image_path']) { ?>
+											<img src="<?php echo e(UPLOAD_URL . '/' . $p['image_path']); ?>" alt="<?php echo e($p['name']); ?>">
+										<?php } else { ?>
+											<div style="width: 100%; height: 200px; background: rgba(241, 245, 249, 0.1); display: flex; align-items: center; justify-content: center; border-radius: 8px 8px 0 0; border: 1px solid rgba(34, 197, 94, 0.1);">
+												<span style="color: var(--muted);">📷 No Image</span>
 											</div>
-										</a>
-									</div>
-								<?php } ?>
+										<?php } ?>
+										<div style="padding: 1.5rem; flex-grow: 1; display: flex; flex-direction: column;">
+											<h4 style="margin: 0 0 0.5rem 0; font-size: 1.2rem;"><?php echo e($p['name']); ?></h4>
+											<?php if ($p['category_name']) { ?>
+												<p style="margin: 0.25rem 0; font-size: 0.85rem; color: var(--accent); font-weight: 500;"><?php echo e($p['category_icon']); ?> <?php echo e($p['category_name']); ?></p>
+											<?php } ?>
+											<p style="margin: 0.25rem 0; font-size: 0.9rem; color: var(--muted);">👨‍🌾 By <?php echo e($p['farmer_name']); ?></p>
+											<p style="margin: 0.25rem 0; font-size: 0.9rem; color: var(--muted);">📅 Harvest: <?php echo e($p['harvest_date']); ?></p>
+											<p class="price" style="margin: 0.5rem 0; font-size: 1.3rem; font-weight: 600;">💰 ₹<?php echo e(number_format($p['price'],2)); ?> (per kg)</p>
+											<p style="margin: 0.25rem 0; font-size: 0.9rem; color: var(--muted);">📦 Stock: <?php echo e($p['quantity']); ?> units</p>
+										</div>
+									</a>
+								</div>
+							<?php } ?>
+						</div>
+
+						<!-- Scroll Indicators -->
+						<div class="scroll-indicators">
+							<div class="scroll-indicator left-indicator" id="leftIndicator">
+								<span>‹</span>
+							</div>
+							<div class="scroll-indicator right-indicator" id="rightIndicator">
+								<span>›</span>
 							</div>
 						</div>
-						
-						<!-- Right Arrow -->
-						<button class="carousel-arrow carousel-right" onclick="slideProducts('right')" <?php echo (count($all_products) <= 3) ? 'disabled' : ''; ?>>
-							&gt;
-						</button>
 					</div>
-					
+
 					<div class="btn-container">
 						<a class="btn btn-secondary" href="<?php echo rtrim(e(BASE_URL), '/'); ?>/consumer/browse.php">📋 View All Products</a>
 					</div>
@@ -108,37 +105,52 @@ include __DIR__ . '/../partials/header.php';
 </div>
 
 <script>
-let currentPosition = 0;
-const productsPerView = 3;
-const totalProducts = <?php echo count($all_products); ?>;
+// Horizontal Scroll Functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const scrollContainer = document.querySelector('.products-scroll-wrapper');
+    const leftIndicator = document.getElementById('leftIndicator');
+    const rightIndicator = document.getElementById('rightIndicator');
 
-function slideProducts(direction) {
-	const track = document.getElementById('productsTrack');
-	const maxPosition = Math.max(0, totalProducts - productsPerView);
-	
-	if (direction === 'left') {
-		currentPosition = Math.max(0, currentPosition - 1);
-	} else {
-		currentPosition = Math.min(maxPosition, currentPosition + 1);
-	}
-	
-	// Calculate the slide distance
-	const slideDistance = currentPosition * (100 / productsPerView);
-	track.style.transform = `translateX(-${slideDistance}%)`;
-	
-	// Update arrow states
-	updateArrowStates();
-}
+    if (scrollContainer && leftIndicator && rightIndicator) {
+        // Update scroll indicators
+        function updateScrollIndicators() {
+            const scrollLeft = scrollContainer.scrollLeft;
+            const scrollWidth = scrollContainer.scrollWidth;
+            const clientWidth = scrollContainer.clientWidth;
 
-function updateArrowStates() {
-	const leftArrow = document.querySelector('.carousel-left');
-	const rightArrow = document.querySelector('.carousel-right');
-	
-	leftArrow.disabled = currentPosition === 0;
-	rightArrow.disabled = currentPosition >= totalProducts - productsPerView;
-}
+            leftIndicator.style.opacity = scrollLeft > 0 ? '1' : '0.3';
+            rightIndicator.style.opacity = scrollLeft < (scrollWidth - clientWidth - 10) ? '1' : '0.3';
+        }
+
+        // Initial update
+        updateScrollIndicators();
+
+        // Update on scroll
+        scrollContainer.addEventListener('scroll', updateScrollIndicators);
+
+        // Scroll indicators click handlers
+        leftIndicator.addEventListener('click', function() {
+            scrollContainer.scrollBy({ left: -300, behavior: 'smooth' });
+        });
+
+        rightIndicator.addEventListener('click', function() {
+            scrollContainer.scrollBy({ left: 300, behavior: 'smooth' });
+        });
+
+        // Touch scroll support
+        let isScrolling = false;
+        scrollContainer.addEventListener('touchstart', function() {
+            isScrolling = true;
+        });
+
+        scrollContainer.addEventListener('touchend', function() {
+            setTimeout(() => {
+                isScrolling = false;
+                updateScrollIndicators();
+            }, 100);
+        });
+    }
+});
 </script>
 
 <?php include __DIR__ . '/../partials/footer.php'; ?>
-
-

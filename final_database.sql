@@ -126,3 +126,12 @@ ALTER TABLE products ADD CONSTRAINT fk_products_category FOREIGN KEY (category_i
 
 -- Add index for category filtering
 ALTER TABLE products ADD INDEX (category_id);
+
+-- Add quantity_unit column to products table
+ALTER TABLE products ADD COLUMN quantity_unit ENUM('kg','g','ml','l','pieces','dozen','bundle') DEFAULT 'kg' AFTER quantity;
+
+-- Add description column to products table
+ALTER TABLE products ADD COLUMN description TEXT DEFAULT NULL AFTER name;
+
+-- Add video_path column to products table for video uploads
+ALTER TABLE products ADD COLUMN video_path VARCHAR(255) DEFAULT NULL AFTER image_path;

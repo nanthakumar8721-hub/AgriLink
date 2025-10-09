@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../config/auth.php';
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../config/helpers.php';
-require_role('consumer');
+require_login(); // Allow both consumers and farmers
 
 $pdo = get_pdo();
 
@@ -16,6 +16,13 @@ $category_filter = (int)($_GET['category'] ?? 0);
 // Build query based on filters
 $where_conditions = [];
 $params = [];
+
+// If user is a farmer, exclude their own products
+$user = current_user();
+if ($user && $user['role'] === 'farmer') {
+	$where_conditions[] = 'p.farmer_id != ?';
+	$params[] = $user['id'];
+}
 
 if ($q) {
 	$where_conditions[] = 'p.name LIKE ?';
@@ -53,7 +60,8 @@ include __DIR__ . '/../partials/header.php';
 	<div class="grid">
 		<div class="col-12">
 			<div class="card">
-				<h3>🛒 Browse Products</h3>
+				<h3>🛒 Marketplace</h3>
+				<p><?php echo $user['role'] === 'farmer' ? 'Discover products from other farmers to get inspiration and market insights.' : 'Discover fresh products from local farmers.'; ?></p>
 				<form method="get" style="margin-bottom:1rem;">
 					<div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: end;">
 						<div style="flex: 1; min-width: 200px;">
@@ -111,6 +119,9 @@ include __DIR__ . '/../partials/header.php';
 							<div class="content-area">
 								<div>
 									<h4><?php echo e($p['name']); ?></h4>
+									<?php if (!empty($p['description'])) { ?>
+										<p style="color: var(--text); font-size: 0.9rem; margin: 0.5rem 0; line-height: 1.4;"><?php echo e(substr($p['description'], 0, 80) . (strlen($p['description']) > 80 ? '...' : '')); ?></p>
+									<?php } ?>
 									<?php if ($p['category_name']) { ?>
 										<p style="color: var(--accent); font-weight: 500; margin-bottom: 0.5rem;"><?php echo e($p['category_icon']); ?> <?php echo e($p['category_name']); ?></p>
 									<?php } ?>
@@ -129,7 +140,7 @@ include __DIR__ . '/../partials/header.php';
 							<div style="font-size: 3rem; margin-bottom: 1rem;">🔍</div>
 							<h4 style="color: var(--accent); margin-bottom: 1rem;">No Products Found</h4>
 							<p>No products match your current filters. Try adjusting your search or category selection.</p>
-							<a href="browse.php" class="btn" style="margin-top: 1rem;">View All Products</a>
+							<a href="browse.php" class="btn" style="margin-top: 1rem;"><?php echo $user['role'] === 'farmer' ? 'View All Marketplace Products' : 'View All Products'; ?></a>
 						<?php } else { ?>
 							<div style="font-size: 3rem; margin-bottom: 1rem;">🌾</div>
 							<h4 style="color: var(--accent); margin-bottom: 1rem;">No Products Available</h4>

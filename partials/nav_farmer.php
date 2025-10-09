@@ -3,14 +3,49 @@ $base = rtrim(BASE_URL, '/');
 $current = $_SERVER['SCRIPT_NAME'] ?? '';
 $user = current_user();
 ?>
-<a href="<?php echo e($base); ?>/farmer/dashboard.php" class="<?php echo strpos($current, '/farmer/dashboard.php') !== false ? 'active' : ''; ?>">Home</a>
-<a href="<?php echo e($base); ?>/farmer/products.php" class="<?php echo strpos($current, '/farmer/products.php') !== false ? 'active' : ''; ?>">My Products</a>
-<a href="<?php echo e($base); ?>/farmer/orders.php" class="<?php echo strpos($current, '/farmer/orders.php') !== false ? 'active' : ''; ?>">My Orders</a>
-<a href="<?php echo e($base); ?>/farmer/notifications.php" class="<?php echo strpos($current, '/farmer/notifications.php') !== false ? 'active' : ''; ?>">Notifications</a>
 
-<a href="<?php echo e($base); ?>/logout.php" class="user-logout-link" title="Click to logout">
-	<span class="user-icon">👤</span>
-	<span class="user-name"><?php echo e($user['name']); ?></span>
-</a>
+<!-- Main Navigation -->
+<div class="nav-main">
+	<a href="<?php echo e($base); ?>/farmer/dashboard.php" class="nav-item <?php echo strpos($current, '/farmer/dashboard.php') !== false ? 'active' : ''; ?>">
+		<span class="nav-icon">🏠</span>
+		<span class="nav-text">Dashboard</span>
+	</a>
+
+	<a href="<?php echo e($base); ?>/farmer/products.php" class="nav-item <?php echo strpos($current, '/farmer/products.php') !== false ? 'active' : ''; ?>">
+		<span class="nav-icon">📦</span>
+		<span class="nav-text">Products</span>
+	</a>
+
+	<a href="<?php echo e($base); ?>/consumer/browse.php" class="nav-item <?php echo strpos($current, '/consumer/browse.php') !== false ? 'active' : ''; ?>">
+		<span class="nav-icon">🛒</span>
+		<span class="nav-text">Marketplace</span>
+	</a>
+
+	<a href="<?php echo e($base); ?>/farmer/orders.php" class="nav-item <?php echo strpos($current, '/farmer/orders.php') !== false ? 'active' : ''; ?>">
+		<span class="nav-icon">📋</span>
+		<span class="nav-text">Orders</span>
+	</a>
+
+	<a href="<?php echo e($base); ?>/farmer/notifications.php" class="nav-item <?php echo strpos($current, '/farmer/notifications.php') !== false ? 'active' : ''; ?>">
+		<span class="nav-icon">🔔</span>
+		<span class="nav-text">Notifications</span>
+	</a>
+</div>
+
+<!-- User Profile Section -->
+<div class="nav-user">
+	<div class="user-profile-section">
+		<div class="user-avatar">
+			<span class="user-icon">👨‍🌾</span>
+		</div>
+		<div class="user-info">
+			<span class="user-name"><?php echo e($user['name']); ?></span>
+			<span class="user-role">Farmer</span>
+		</div>
+		<a href="<?php echo e($base); ?>/logout.php" class="logout-btn" title="Logout">
+			<span class="logout-icon">🚪</span>
+		</a>
+	</div>
+</div>
 
 

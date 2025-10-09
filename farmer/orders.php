@@ -21,8 +21,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 	redirect('farmer/orders.php');
 }
 
-$stmt = $pdo->prepare('SELECT o.*, u.name as consumer_name, u.email as consumer_email, u.phone as consumer_phone, u.address as consumer_address, p.name as product_name FROM orders o JOIN users u ON o.consumer_id=u.id JOIN products p ON o.product_id=p.id WHERE o.farmer_id=? ORDER BY o.created_at DESC');
-$stmt->execute([current_user()['id']]);
+$stmt = $pdo->prepare('
+    SELECT o.*, u.name as consumer_name, u.email as consumer_email, u.phone as consumer_phone, u.address as consumer_address, p.name as product_name, p.quantity_unit, \'incoming\' as order_type
+    FROM orders o
+    JOIN users u ON o.consumer_id=u.id
+    JOIN products p ON o.product_id=p.id
+    WHERE o.farmer_id=?
+    UNION ALL
+    SELECT o.*, f.name as consumer_name, f.email as consumer_email, f.phone as consumer_phone, f.address as consumer_address, p.name as product_name, p.quantity_unit, \'outgoing\' as order_type
+    FROM orders o
+    JOIN users f ON o.farmer_id=f.id
+    JOIN products p ON o.product_id=p.id
+    WHERE o.consumer_id=?
+    ORDER BY created_at DESC
+');
+$stmt->execute([current_user()['id'], current_user()['id']]);
 $orders = $stmt->fetchAll();
 
 include __DIR__ . '/../partials/header.php';
@@ -131,14 +144,14 @@ include __DIR__ . '/../partials/header.php';
 }
 
 .farmer-stat-card {
-	background: rgba(17, 24, 39, 0.9);
+	background: var(--card-bg);
 	backdrop-filter: blur(20px);
 	border: 1px solid rgba(34, 197, 94, 0.2);
 	border-radius: 16px;
 	padding: 1.75rem;
 	text-align: center;
 	transition: all 0.3s ease;
-	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+	box-shadow: 0 6px 20px var(--shadow);
 	min-height: 120px;
 	display: flex;
 	flex-direction: column;
@@ -187,12 +200,12 @@ include __DIR__ . '/../partials/header.php';
 }
 
 .farmer-orders-table-card {
-	background: rgba(17, 24, 39, 0.9);
+	background: var(--card-bg);
 	backdrop-filter: blur(20px);
 	border: 1px solid rgba(34, 197, 94, 0.15);
 	border-radius: 16px;
 	padding: 2rem;
-	box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+	box-shadow: 0 12px 40px var(--shadow);
 	transition: all 0.3s ease;
 	position: relative;
 	overflow: hidden;
@@ -210,7 +223,7 @@ include __DIR__ . '/../partials/header.php';
 
 .farmer-orders-table-card:hover {
 	border-color: rgba(34, 197, 94, 0.25);
-	box-shadow: 0 16px 50px rgba(0, 0, 0, 0.2);
+	box-shadow: 0 16px 50px var(--shadow);
 }
 
 .farmer-table-header {
@@ -301,6 +314,47 @@ include __DIR__ . '/../partials/header.php';
 	line-height: 1.6;
 	max-width: 500px;
 	margin: 0 auto;
+}
+
+/* Order Type Styling */
+.order-type-badge {
+	font-size: 1.2rem;
+	display: inline-block;
+	padding: 0.25rem;
+	border-radius: 50%;
+	background: var(--panel);
+	border: 2px solid var(--border);
+}
+
+.order-type-badge.incoming {
+	background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+	border-color: #22c55e;
+	color: #166534;
+}
+
+.order-type-badge.outgoing {
+	background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+	border-color: #3b82f6;
+	color: #1e40af;
+}
+
+/* Row styling for different order types */
+.incoming-order {
+	background: linear-gradient(135deg, rgba(34, 197, 94, 0.02), rgba(34, 197, 94, 0.01));
+	border-left: 3px solid #22c55e;
+}
+
+.outgoing-order {
+	background: linear-gradient(135deg, rgba(59, 130, 246, 0.02), rgba(59, 130, 246, 0.01));
+	border-left: 3px solid #3b82f6;
+}
+
+.incoming-order:hover {
+	background: linear-gradient(135deg, rgba(34, 197, 94, 0.08), rgba(34, 197, 94, 0.04));
+}
+
+.outgoing-order:hover {
+	background: linear-gradient(135deg, rgba(59, 130, 246, 0.08), rgba(59, 130, 246, 0.04));
 }
 
 /* Responsive Design */
@@ -412,40 +466,47 @@ include __DIR__ . '/../partials/header.php';
 
 <?php
 // Calculate order statistics for farmer
-$totalOrders = count($orders);
-$pendingOrders = count(array_filter($orders, fn($o) => $o['status'] === 'pending'));
-$deliveredOrders = count(array_filter($orders, fn($o) => $o['status'] === 'delivered'));
-$totalRevenue = array_sum(array_column($orders, 'total_price'));
+$incomingOrders = array_filter($orders, fn($o) => $o['order_type'] === 'incoming');
+$outgoingOrders = array_filter($orders, fn($o) => $o['order_type'] === 'outgoing');
+
+$totalIncomingOrders = count($incomingOrders);
+$totalOutgoingOrders = count($outgoingOrders);
+$totalOrders = $totalIncomingOrders + $totalOutgoingOrders;
+
+$pendingIncomingOrders = count(array_filter($incomingOrders, fn($o) => $o['status'] === 'pending'));
+$deliveredIncomingOrders = count(array_filter($incomingOrders, fn($o) => $o['status'] === 'delivered'));
+$totalRevenue = array_sum(array_column($incomingOrders, 'total_price'));
+$totalSpent = array_sum(array_column($outgoingOrders, 'total_price'));
 ?>
 <div class="grid">
 	<div class="col-12">
 		<!-- Professional Header -->
 		<div class="farmer-orders-header">
-			<h1>📋 Consumer Orders</h1>
-			<p>Manage and track all orders for your products</p>
+			<h1>📋 My Orders</h1>
+			<p>Manage orders received for your products and track orders you've placed</p>
 		</div>
 
 		<!-- Statistics Cards -->
 		<div class="farmer-orders-stats">
 			<div class="farmer-stat-card">
 				<div class="farmer-stat-icon">📦</div>
-				<div class="farmer-stat-number"><?php echo $totalOrders; ?></div>
-				<div class="farmer-stat-label">Total Orders</div>
+				<div class="farmer-stat-number"><?php echo $totalIncomingOrders; ?></div>
+				<div class="farmer-stat-label">Orders Received</div>
 			</div>
 			<div class="farmer-stat-card">
-				<div class="farmer-stat-icon">⏳</div>
-				<div class="farmer-stat-number"><?php echo $pendingOrders; ?></div>
-				<div class="farmer-stat-label">Pending Orders</div>
-			</div>
-			<div class="farmer-stat-card">
-				<div class="farmer-stat-icon">✅</div>
-				<div class="farmer-stat-number"><?php echo $deliveredOrders; ?></div>
-				<div class="farmer-stat-label">Delivered Orders</div>
+				<div class="farmer-stat-icon">🛒</div>
+				<div class="farmer-stat-number"><?php echo $totalOutgoingOrders; ?></div>
+				<div class="farmer-stat-label">Orders Placed</div>
 			</div>
 			<div class="farmer-stat-card">
 				<div class="farmer-stat-icon">💰</div>
 				<div class="farmer-stat-number">₹<?php echo number_format($totalRevenue, 0); ?></div>
-				<div class="farmer-stat-label">Total Revenue</div>
+				<div class="farmer-stat-label">Revenue</div>
+			</div>
+			<div class="farmer-stat-card">
+				<div class="farmer-stat-icon">💸</div>
+				<div class="farmer-stat-number">₹<?php echo number_format($totalSpent, 0); ?></div>
+				<div class="farmer-stat-label">Spent</div>
 			</div>
 		</div>
 
@@ -453,24 +514,30 @@ $totalRevenue = array_sum(array_column($orders, 'total_price'));
 		<div class="farmer-orders-table-card">
 			<div class="farmer-table-header">
 				<h3>📋 Order Management</h3>
-				<p>Click on any order to view consumer details and update order status</p>
+				<p>View and manage all your orders - both received and placed</p>
 			</div>
 			<table class="table enhanced-table">
 				<thead>
 					<tr>
+						<th>Type</th>
 						<th>#</th>
-						<th>Consumer</th>
+						<th>Party</th>
 						<th>Product</th>
 						<th>Qty</th>
 						<th>Total</th>
 						<th>Status</th>
-						<th>Update</th>
+						<th>Action</th>
 					</tr>
 				</thead>
 				<tbody>
 					<?php if (count($orders) > 0) { ?>
 						<?php foreach ($orders as $o) { ?>
-						<tr id="order-<?php echo e($o['id']); ?>" class="order-row" onclick="toggleCustomerDetails(<?php echo e($o['id']); ?>)" style="cursor: pointer;">
+						<tr id="order-<?php echo e($o['id']); ?>" class="order-row <?php echo $o['order_type'] === 'incoming' ? 'incoming-order' : 'outgoing-order'; ?>" onclick="toggleOrderDetails(<?php echo e($o['id']); ?>)" style="cursor: pointer;">
+							<td>
+								<span class="order-type-badge <?php echo $o['order_type']; ?>">
+									<?php echo $o['order_type'] === 'incoming' ? '📥' : '📤'; ?>
+								</span>
+							</td>
 							<td>
 								<span style="font-weight: 700; color: var(--accent);">#<?php echo e($o['id']); ?></span>
 							</td>
@@ -482,7 +549,7 @@ $totalRevenue = array_sum(array_column($orders, 'total_price'));
 								<div style="font-weight: 600; color: var(--text);"><?php echo e($o['product_name']); ?></div>
 							</td>
 							<td>
-								<span style="font-weight: 600; color: var(--accent);"><?php echo e($o['quantity']); ?> kg</span>
+								<span style="font-weight: 600; color: var(--accent);"><?php echo e($o['quantity']); ?> <?php echo e($o['quantity_unit'] ?? 'kg'); ?></span>
 							</td>
 							<td>
 								<span style="font-weight: 700; font-size: 1.1rem;">₹<?php echo e(number_format($o['total_price'],2)); ?></span>
@@ -493,21 +560,25 @@ $totalRevenue = array_sum(array_column($orders, 'total_price'));
 								</span>
 							</td>
 							<td onclick="event.stopPropagation()">
-								<form method="post" class="inline" onclick="event.stopPropagation()">
-									<?php echo csrf_input(); ?>
-									<input type="hidden" name="id" value="<?php echo e($o['id']); ?>">
-									<input type="hidden" name="consumer_id" value="<?php echo e($o['consumer_id']); ?>">
-									<select name="status" onclick="event.stopPropagation()" style="margin-right: 0.5rem; padding: 0.25rem 0.5rem; border-radius: 6px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text);">
-										<?php foreach(['pending','confirmed','shipped','delivered','cancelled'] as $s) { ?>
-											<option value="<?php echo e($s); ?>" <?php echo $o['status']===$s?'selected':''; ?>><?php echo e(ucfirst($s)); ?></option>
-										<?php } ?>
-									</select>
-									<button class="btn" type="submit" onclick="event.stopPropagation()" style="padding: 0.25rem 0.75rem; font-size: 0.85rem;">Update</button>
-								</form>
+								<?php if ($o['order_type'] === 'incoming') { ?>
+									<form method="post" class="inline" onclick="event.stopPropagation()">
+										<?php echo csrf_input(); ?>
+										<input type="hidden" name="id" value="<?php echo e($o['id']); ?>">
+										<input type="hidden" name="consumer_id" value="<?php echo e($o['consumer_id']); ?>">
+										<select name="status" onclick="event.stopPropagation()" style="margin-right: 0.5rem; padding: 0.25rem 0.5rem; border-radius: 6px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text);">
+											<?php foreach(['pending','confirmed','shipped','delivered','cancelled'] as $s) { ?>
+												<option value="<?php echo e($s); ?>" <?php echo $o['status']===$s?'selected':''; ?>><?php echo e(ucfirst($s)); ?></option>
+											<?php } ?>
+										</select>
+										<button class="btn" type="submit" onclick="event.stopPropagation()" style="padding: 0.25rem 0.75rem; font-size: 0.85rem;">Update</button>
+									</form>
+								<?php } else { ?>
+									<span style="color: var(--muted); font-size: 0.85rem;">View Only</span>
+								<?php } ?>
 							</td>
 						</tr>
 					<tr id="details-<?php echo e($o['id']); ?>" class="order-details-row" style="display: none;">
-						<td colspan="7">
+						<td colspan="8">
 							<div class="order-details-content">
 								<div class="product-details-section">
 									<h5>📦 Order Details</h5>
@@ -518,7 +589,7 @@ $totalRevenue = array_sum(array_column($orders, 'total_price'));
 										</div>
 										<div class="detail-item">
 											<span class="detail-label">Quantity:</span>
-											<span class="detail-value"><?php echo e($o['quantity']); ?> kg</span>
+											<span class="detail-value"><?php echo e($o['quantity']); ?> <?php echo e($o['quantity_unit'] ?? 'kg'); ?></span>
 										</div>
 										<div class="detail-item">
 											<span class="detail-label">Total Price:</span>
@@ -530,8 +601,8 @@ $totalRevenue = array_sum(array_column($orders, 'total_price'));
 										</div>
 									</div>
 								</div>
-								<div class="farmer-details-section">
-									<h5>👤 Consumer Details</h5>
+								<div class="party-details-section">
+									<h5><?php echo $o['order_type'] === 'incoming' ? '👤 Consumer Details' : '👨‍🌾 Farmer Details'; ?></h5>
 									<div class="details-grid">
 										<div class="detail-item">
 											<span class="detail-label">Name:</span>
@@ -557,12 +628,15 @@ $totalRevenue = array_sum(array_column($orders, 'total_price'));
 						<?php } ?>
 					<?php } else { ?>
 						<tr>
-							<td colspan="7">
+							<td colspan="8">
 								<div class="farmer-empty-orders">
 									<div class="icon">📦</div>
 									<h3>No Orders Yet</h3>
-									<p>You haven't received any orders yet. Keep promoting your products!</p>
-									<a href="products.php" class="btn" style="margin-top: 1rem;">Manage Products</a>
+									<p>You haven't received or placed any orders yet. Start by browsing products or managing your own products!</p>
+									<div style="display: flex; gap: 1rem; margin-top: 1rem;">
+										<a href="../consumer/browse.php" class="btn">Browse Products</a>
+										<a href="products.php" class="btn">Manage Products</a>
+									</div>
 								</div>
 							</td>
 						</tr>
@@ -574,8 +648,18 @@ $totalRevenue = array_sum(array_column($orders, 'total_price'));
 </div>
 
 <script>
-function toggleCustomerDetails(orderId) {
+function toggleOrderDetails(orderId) {
 	const detailsRow = document.getElementById('details-' + orderId);
+
+	// Hide all other detail rows first
+	const allDetailRows = document.querySelectorAll('.order-details-row');
+	allDetailRows.forEach(row => {
+		if (row.id !== 'details-' + orderId) {
+			row.style.display = 'none';
+		}
+	});
+
+	// Toggle the clicked detail row
 	if (detailsRow.style.display === 'none') {
 		detailsRow.style.display = 'table-row';
 	} else {

@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../config/auth.php';
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../config/helpers.php';
-require_role('consumer');
+require_login(); // Allow both consumers and farmers to place orders
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf($_POST['csrf_token'] ?? '')) {
 	set_flash('danger', 'Invalid request.');
@@ -47,6 +47,8 @@ try {
 	set_flash('danger', 'Failed to place order.');
 }
 
-redirect('/consumer/orders.php');
+$user = current_user();
+$redirectPath = $user['role'] === 'farmer' ? '/farmer/orders.php' : '/consumer/orders.php';
+redirect($redirectPath);
 
 

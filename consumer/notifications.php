@@ -79,14 +79,14 @@ include __DIR__ . '/../partials/header.php';
 }
 
 .consumer-notification-stat-card {
-	background: rgba(17, 24, 39, 0.9);
+	background: var(--card-bg);
 	backdrop-filter: blur(20px);
 	border: 1px solid rgba(34, 197, 94, 0.2);
 	border-radius: 16px;
 	padding: 1.75rem;
 	text-align: center;
 	transition: all 0.3s ease;
-	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+	box-shadow: 0 6px 20px var(--shadow);
 	min-height: 120px;
 	display: flex;
 	flex-direction: column;
@@ -135,12 +135,12 @@ include __DIR__ . '/../partials/header.php';
 }
 
 .consumer-notifications-container {
-	background: rgba(17, 24, 39, 0.9);
+	background: var(--card-bg);
 	backdrop-filter: blur(20px);
 	border: 1px solid rgba(34, 197, 94, 0.15);
 	border-radius: 16px;
 	padding: 2rem;
-	box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+	box-shadow: 0 12px 40px var(--shadow);
 	transition: all 0.3s ease;
 	position: relative;
 	overflow: hidden;
@@ -158,7 +158,7 @@ include __DIR__ . '/../partials/header.php';
 
 .consumer-notifications-container:hover {
 	border-color: rgba(34, 197, 94, 0.25);
-	box-shadow: 0 16px 50px rgba(0, 0, 0, 0.2);
+	box-shadow: 0 16px 50px var(--shadow);
 }
 
 .consumer-notifications-header-section {
@@ -185,7 +185,7 @@ include __DIR__ . '/../partials/header.php';
 }
 
 .notification-card {
-	background: rgba(17, 24, 39, 0.6);
+	background: var(--panel);
 	border: 1px solid rgba(34, 197, 94, 0.1);
 	border-radius: 12px;
 	padding: 1.5rem;
@@ -213,10 +213,10 @@ include __DIR__ . '/../partials/header.php';
 }
 
 .notification-card:hover {
-	background: rgba(17, 24, 39, 0.8);
+	background: var(--glass-bg);
 	border-color: rgba(34, 197, 94, 0.2);
 	transform: translateY(-2px);
-	box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+	box-shadow: 0 8px 25px var(--shadow);
 }
 
 .notification-card.unread {

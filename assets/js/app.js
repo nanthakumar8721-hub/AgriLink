@@ -4,6 +4,43 @@
 	const qs = (sel, ctx=document) => ctx.querySelector(sel);
 	const qsa = (sel, ctx=document) => Array.from(ctx.querySelectorAll(sel));
 
+	// Loading overlay management
+	const loadingOverlay = {
+		show: function(text = 'Loading...') {
+			let overlay = qs('.loading-overlay');
+			if (!overlay) {
+				overlay = document.createElement('div');
+				overlay.className = 'loading-overlay';
+				overlay.innerHTML = `
+					<div class="loading-content">
+						<div class="loading-spinner"></div>
+						<div class="loading-text">${text}</div>
+					</div>
+				`;
+				document.body.appendChild(overlay);
+			}
+			overlay.classList.add('show');
+		},
+		hide: function() {
+			const overlay = qs('.loading-overlay');
+			if (overlay) {
+				overlay.classList.remove('show');
+				setTimeout(() => overlay.remove(), 300);
+			}
+		}
+	};
+
+	// Show loading on form submissions
+	qsa('form').forEach(form => {
+		form.addEventListener('submit', function(e) {
+			const submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
+			if (submitBtn) {
+				submitBtn.classList.add('loading');
+				submitBtn.disabled = true;
+			}
+		});
+	});
+
 	qsa('[data-confirm]').forEach(function(el) {
 		el.addEventListener('click', function(e) {
 			const msg = el.getAttribute('data-confirm') || 'Are you sure?';
@@ -13,10 +50,21 @@
 		});
 	});
 
-	// Auto-hide flash after a few seconds
+	// Auto-hide flash after a few seconds with fade
 	setTimeout(function(){
-		qsa('.flash').forEach(function(el){ el.style.display = 'none'; });
+		qsa('.flash').forEach(function(el){
+			el.style.opacity = '0';
+			setTimeout(() => el.style.display = 'none', 300);
+		});
 	}, 4000);
+
+	// Page load animation
+	document.addEventListener('DOMContentLoaded', function() {
+		document.body.classList.add('page-loading');
+
+		// Initialize video player if present
+		initializeVideoPlayer();
+	});
 
 	// Improved toggle handler for elements
 	qsa('[data-toggle-target]').forEach(function(btn){
@@ -45,9 +93,12 @@
 function toggleSection(sectionId) {
 	const section = document.getElementById(sectionId);
 	if (section) {
-		if (section.style.display === 'none') {
+		// Use class-based toggle for more reliable behavior
+		if (section.classList.contains('hidden')) {
+			section.classList.remove('hidden');
 			section.style.display = 'block';
 		} else {
+			section.classList.add('hidden');
 			section.style.display = 'none';
 		}
 	}
@@ -76,28 +127,27 @@ document.addEventListener('DOMContentLoaded', function() {
 		}
 	}
 	
-	// Mobile navigation functionality
+	// Professional Navigation Functionality
 	const navToggle = document.getElementById('navToggle');
 	const navMenu = document.getElementById('navMenu');
-	
-	console.log('Nav toggle element:', navToggle);
-	console.log('Nav menu element:', navMenu);
-	
+	const userProfileBtn = document.getElementById('userProfileBtn');
+	const userDropdownMenu = document.getElementById('userDropdownMenu');
+
+	console.log('Navigation elements:', { navToggle, navMenu, userProfileBtn, userDropdownMenu });
+
+	// Mobile navigation functionality
 	if (navToggle && navMenu) {
-		console.log('Mobile navigation elements found, setting up event listeners...');
-		
-		// Toggle mobile menu
+		console.log('Setting up mobile navigation...');
+
 		navToggle.addEventListener('click', function(e) {
 			e.preventDefault();
 			e.stopPropagation();
-			console.log('Nav toggle clicked!');
-			
+			console.log('Mobile nav toggle clicked');
+
 			navToggle.classList.toggle('active');
 			navMenu.classList.toggle('active');
-			
-			console.log('Menu active state:', navMenu.classList.contains('active'));
 		});
-		
+
 		// Close mobile menu when clicking outside
 		document.addEventListener('click', function(e) {
 			if (!navToggle.contains(e.target) && !navMenu.contains(e.target)) {
@@ -106,6 +156,70 @@ document.addEventListener('DOMContentLoaded', function() {
 			}
 		});
 	}
+
+	// User profile dropdown functionality
+	if (userProfileBtn && userDropdownMenu) {
+		console.log('Setting up user profile dropdown...');
+
+		userProfileBtn.addEventListener('click', function(e) {
+			e.preventDefault();
+			e.stopPropagation();
+
+			// Close other dropdowns
+			document.querySelectorAll('.dropdown-menu').forEach(menu => {
+				if (menu !== userDropdownMenu) {
+					menu.style.opacity = '0';
+					menu.style.visibility = 'hidden';
+				}
+			});
+
+			// Toggle user dropdown
+			const isVisible = userDropdownMenu.style.opacity === '1';
+			userDropdownMenu.style.opacity = isVisible ? '0' : '1';
+			userDropdownMenu.style.visibility = isVisible ? 'hidden' : 'visible';
+		});
+
+		// Close user dropdown when clicking outside
+		document.addEventListener('click', function(e) {
+			if (!userProfileBtn.contains(e.target) && !userDropdownMenu.contains(e.target)) {
+				userDropdownMenu.style.opacity = '0';
+				userDropdownMenu.style.visibility = 'hidden';
+			}
+		});
+	}
+
+	// Navigation dropdown functionality for desktop
+	document.querySelectorAll('.dropdown-trigger').forEach(trigger => {
+		trigger.addEventListener('click', function(e) {
+			e.preventDefault();
+			e.stopPropagation();
+
+			const dropdown = this.parentElement.querySelector('.dropdown-menu');
+
+			// Close other dropdowns
+			document.querySelectorAll('.dropdown-menu').forEach(menu => {
+				if (menu !== dropdown) {
+					menu.style.opacity = '0';
+					menu.style.visibility = 'hidden';
+				}
+			});
+
+			// Toggle current dropdown
+			const isVisible = dropdown.style.opacity === '1';
+			dropdown.style.opacity = isVisible ? '0' : '1';
+			dropdown.style.visibility = isVisible ? 'hidden' : 'visible';
+		});
+	});
+
+	// Close all dropdowns when clicking outside
+	document.addEventListener('click', function(e) {
+		if (!e.target.closest('.nav-dropdown') && !e.target.closest('.user-profile-dropdown')) {
+			document.querySelectorAll('.dropdown-menu, .user-dropdown-menu').forEach(menu => {
+				menu.style.opacity = '0';
+				menu.style.visibility = 'hidden';
+			});
+		}
+	});
 	
 	// Initialize form validation
 	initializeFormValidation();
@@ -139,23 +253,6 @@ document.addEventListener('DOMContentLoaded', function() {
 	if (document.querySelectorAll('.order-row').length === 0) {
 		console.log('No order rows found on this page');
 	}
-});
-
-// Test function for debugging modal
-function testModal() {
-	console.log('Test modal button clicked');
-	const orderModal = document.getElementById('orderModal');
-	const orderDetails = document.getElementById('orderDetails');
-
-	if (orderModal && orderDetails) {
-		orderDetails.innerHTML = '<div style="text-align: center; padding: 2rem;"><h3>Test Modal</h3><p>This is a test to see if the modal works.</p><p>Modal elements found and working!</p></div>';
-		orderModal.style.display = 'block';
-		console.log('Test modal shown successfully');
-	} else {
-		alert('Modal elements not found!');
-		console.error('Modal elements not found:', { orderModal, orderDetails });
-	}
-}
 
 	// Close modal
 	if (closeModalBtn) {
@@ -219,6 +316,22 @@ function testModal() {
 		orderModal.style.display = 'block';
 	}
 });
+
+// Test function for debugging modal
+function testModal() {
+	console.log('Test modal button clicked');
+	const orderModal = document.getElementById('orderModal');
+	const orderDetails = document.getElementById('orderDetails');
+
+	if (orderModal && orderDetails) {
+		orderDetails.innerHTML = '<div style="text-align: center; padding: 2rem;"><h3>Test Modal</h3><p>This is a test to see if the modal works.</p><p>Modal elements found and working!</p></div>';
+		orderModal.style.display = 'block';
+		console.log('Test modal shown successfully');
+	} else {
+		alert('Modal elements not found!');
+		console.error('Modal elements not found:', { orderModal, orderDetails });
+	}
+}
 
 // Form validation functions
 function initializeFormValidation() {
@@ -340,36 +453,128 @@ function validatePassword(password, strengthElement) {
 // Mobile Navigation Toggle
 document.addEventListener('DOMContentLoaded', function() {
 	const navToggle = document.getElementById('navToggle');
-	const navMenu = document.getElementById('navMenu');
-	
-	if (navToggle && navMenu) {
+	const mobileMenu = document.getElementById('mobileMenu');
+	const mobileMenuOverlay = document.getElementById('mobileMenuOverlay');
+	const mobileMenuClose = document.getElementById('mobileMenuClose');
+
+	function openMobileMenu() {
+		navToggle.classList.add('active');
+		mobileMenu.classList.add('active');
+		mobileMenuOverlay.classList.add('active');
+		document.body.style.overflow = 'hidden'; // Prevent background scrolling
+	}
+
+	function closeMobileMenu() {
+		navToggle.classList.remove('active');
+		mobileMenu.classList.remove('active');
+		mobileMenuOverlay.classList.remove('active');
+		document.body.style.overflow = ''; // Restore scrolling
+	}
+
+	if (navToggle) {
 		navToggle.addEventListener('click', function(e) {
 			e.preventDefault();
 			e.stopPropagation();
-			console.log('Nav toggle clicked');
-			
-			navToggle.classList.toggle('active');
-			navMenu.classList.toggle('active');
-		});
-		
-		// Close menu when clicking outside
-		document.addEventListener('click', function(e) {
-			if (!navToggle.contains(e.target) && !navMenu.contains(e.target)) {
-				navToggle.classList.remove('active');
-				navMenu.classList.remove('active');
-			}
-		});
-		
-		// Close menu on window resize
-		window.addEventListener('resize', function() {
-			if (window.innerWidth > 768) {
-				navToggle.classList.remove('active');
-				navMenu.classList.remove('active');
+
+			if (mobileMenu.classList.contains('active')) {
+				closeMobileMenu();
+			} else {
+				openMobileMenu();
 			}
 		});
 	}
 
+	// Close menu with close button
+	if (mobileMenuClose) {
+		mobileMenuClose.addEventListener('click', closeMobileMenu);
+	}
 
+	// Close menu when clicking overlay
+	if (mobileMenuOverlay) {
+		mobileMenuOverlay.addEventListener('click', closeMobileMenu);
+	}
+
+	// Close menu when clicking on a menu item (for navigation)
+	const mobileNavItems = document.querySelectorAll('.mobile-nav-item');
+	mobileNavItems.forEach(item => {
+		item.addEventListener('click', function() {
+			// Only close if it's not the signup button (which has different styling)
+			if (!this.classList.contains('nav-signup')) {
+				closeMobileMenu();
+			}
+		});
+	});
+
+	// Close menu on window resize to desktop
+	window.addEventListener('resize', function() {
+		if (window.innerWidth > 768) {
+			closeMobileMenu();
+		}
+	});
+
+	// Close menu on escape key
+	document.addEventListener('keydown', function(e) {
+		if (e.key === 'Escape' && mobileMenu.classList.contains('active')) {
+			closeMobileMenu();
+		}
+	});
 });
+
+// Professional Video Player Functionality
+function initializeVideoPlayer() {
+	const video = document.getElementById('productVideo');
+	const playBtn = document.getElementById('playBtn');
+
+	if (!video || !playBtn) {
+		return; // Video player elements not found
+	}
+
+	let isPlaying = false;
+
+	// Play/Pause functionality
+	function togglePlay() {
+		if (isPlaying) {
+			video.pause();
+		} else {
+			video.play();
+		}
+		isPlaying = !isPlaying;
+	}
+
+	// No additional functions needed for minimal player
+
+	// Event listeners
+	playBtn.addEventListener('click', togglePlay);
+	video.addEventListener('click', togglePlay);
+	video.addEventListener('play', () => {
+		isPlaying = true;
+	});
+	video.addEventListener('pause', () => {
+		isPlaying = false;
+	});
+
+	// Keyboard shortcuts
+	document.addEventListener('keydown', (e) => {
+		if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+		switch(e.code) {
+			case 'Space':
+				e.preventDefault();
+				togglePlay();
+				break;
+		}
+	});
+
+	// Show loading state
+	video.addEventListener('loadstart', () => {
+		video.parentElement.classList.add('loading');
+	});
+
+	video.addEventListener('canplay', () => {
+		video.parentElement.classList.remove('loading');
+	});
+
+	console.log('Professional video player initialized');
+}
 
 

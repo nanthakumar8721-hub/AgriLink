@@ -2,143 +2,59 @@
 require_once __DIR__ . '/config/auth.php';
 require_once __DIR__ . '/config/helpers.php';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-	if (!verify_csrf($_POST['csrf_token'] ?? '')) {
-		set_flash('danger', 'Invalid request.');
-		redirect('login.php');
-	}
-	$email = trim($_POST['email'] ?? '');
-	$password = (string)($_POST['password'] ?? '');
-	
-	// Validation
-	if (strlen($password) < 6) {
-		set_flash('warning', 'Password must be at least 6 characters long.');
-		redirect('login.php');
-	}
-	
-	if (login_user($email, $password)) {
-		redirect_to_dashboard();
-	} else {
-		set_flash('danger', 'Invalid email or password.');
-		redirect('login.php');
-	}
-}
-
 include __DIR__ . '/partials/header.php';
 ?>
 <!-- Auth Module Background -->
 <div class="consumer-module-bg module-bg-loading"></div>
 
 <div class="login-page">
-	<div class="login-container" style="background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 4px 6px var(--shadow);">
+	<div class="login-container" style="background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 4px 6px var(--shadow); max-width: 500px;">
 		<div class="login-header">
 			<div class="login-logo">
 				<span class="login-logo-icon">🌾</span>
 				<h1>AgriLink</h1>
 			</div>
-			<h2>Welcome Back</h2>
-			<p>Sign in to your AgriLink account to continue</p>
+			<h2>Welcome to AgriLink</h2>
+			<p>Choose your role to continue</p>
 		</div>
-		
-		<?php if (has_flash()): ?>
-			<div class="flash <?php echo get_flash_type(); ?>">
-				<?php echo get_flash_message(); ?>
-			</div>
-		<?php endif; ?>
-		
-		<form method="post" id="loginForm" class="login-form" novalidate>
-			<?php echo csrf_input(); ?>
-			
-			<div class="login-form-group">
-				<label for="email">Email Address</label>
-				<input type="email" name="email" id="email" required placeholder="Enter your email address">
-			</div>
-			
-			<div class="login-form-group">
-				<label for="password">Password <span class="field-hint">(min 6 characters)</span></label>
-				<input type="password" name="password" id="password" required minlength="6" maxlength="50" placeholder="Enter your password">
-				<a href="forgot_password.php" class="forgot-password-link">Forgot Password?</a>
+
+		<div class="role-selection" style="display: grid; gap: 1.5rem; margin-top: 2rem;">
+			<div class="role-card" style="background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 2rem; text-align: center; transition: all 0.3s ease; cursor: pointer;" onclick="window.location.href='farmer_login.php'">
+				<div style="font-size: 3rem; margin-bottom: 1rem;">🌾</div>
+				<h3 style="color: var(--accent); margin: 0 0 0.5rem 0;">Farmer</h3>
+				<p style="color: var(--text); margin: 0; line-height: 1.5;">Manage your farm, sell fresh produce, and connect with consumers</p>
+				<button class="btn" style="margin-top: 1rem; width: 100%;">Login as Farmer</button>
 			</div>
 
-			<div class="login-form-actions">
-				<button class="login-btn" type="submit">Sign In</button>
+			<div class="role-card" style="background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 2rem; text-align: center; transition: all 0.3s ease; cursor: pointer;" onclick="window.location.href='consumer_login.php'">
+				<div style="font-size: 3rem; margin-bottom: 1rem;">🛒</div>
+				<h3 style="color: var(--accent); margin: 0 0 0.5rem 0;">Consumer</h3>
+				<p style="color: var(--text); margin: 0; line-height: 1.5;">Discover fresh produce and support local farmers</p>
+				<button class="btn" style="margin-top: 1rem; width: 100%;">Login as Consumer</button>
 			</div>
-		</form>
-		
-		<div class="login-footer">
-			<p>Don't have an account? <a href="<?php echo rtrim(e(BASE_URL), '/'); ?>/signup.php">Sign up here</a></p>
+		</div>
+
+		<div class="login-footer" style="margin-top: 2rem; text-align: center;">
+			<p style="color: var(--muted);">Don't have an account? <a href="signup.php" style="color: var(--accent);">Sign up here</a></p>
 		</div>
 	</div>
 </div>
 
-<script>
-// Enhanced form validation and user experience
-document.addEventListener('DOMContentLoaded', function() {
-	const form = document.getElementById('loginForm');
-	const emailInput = document.getElementById('email');
-	const passwordInput = document.getElementById('password');
-	const submitBtn = document.querySelector('.login-btn');
-	
-	// Real-time validation
-	function validateEmail(email) {
-		const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-		return re.test(email);
-	}
-	
-	function updateFieldValidation(input, isValid) {
-		input.classList.remove('valid', 'invalid');
-		if (input.value.trim() !== '') {
-			input.classList.add(isValid ? 'valid' : 'invalid');
-		}
-	}
-	
-	emailInput.addEventListener('input', function() {
-		const isValid = validateEmail(this.value);
-		updateFieldValidation(this, isValid);
-	});
-	
-	passwordInput.addEventListener('input', function() {
-		const isValid = this.value.length >= 6;
-		updateFieldValidation(this, isValid);
-	});
-	
-	// Form submission with loading state
-	form.addEventListener('submit', function(e) {
-		const email = emailInput.value.trim();
-		const password = passwordInput.value;
-		
-		if (!validateEmail(email)) {
-			e.preventDefault();
-			emailInput.classList.add('invalid');
-			emailInput.focus();
-			return;
-		}
-		
-		if (password.length < 6) {
-			e.preventDefault();
-			passwordInput.classList.add('invalid');
-			passwordInput.focus();
-			return;
-		}
-		
-		// Add loading state
-		submitBtn.classList.add('loading');
-		submitBtn.textContent = 'Signing In...';
-	});
-	
-	// Focus effects
-	[emailInput, passwordInput].forEach(input => {
-		input.addEventListener('focus', function() {
-			this.parentElement.classList.add('focused');
-		});
-		
-		input.addEventListener('blur', function() {
-			this.parentElement.classList.remove('focused');
-		});
-	});
-});
-</script>
+<style>
+.role-card:hover {
+	transform: translateY(-2px);
+	box-shadow: 0 8px 25px var(--shadow);
+	border-color: var(--accent);
+}
+
+.role-card h3 {
+	font-size: 1.5rem;
+	font-weight: 600;
+}
+
+.role-card p {
+	font-size: 0.95rem;
+}
+</style>
 
 <?php include __DIR__ . '/partials/footer.php'; ?>
-
-
